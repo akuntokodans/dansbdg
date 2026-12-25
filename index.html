@@ -168,7 +168,7 @@
         Daftar Produk
       </button>
       <button data-tab="publish" class="seller-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
-        Backup &amp; Terbitkan (Cloudflare/Supabase)
+        Terbitkan ke GitHub
       </button>
     </div>
 
@@ -276,13 +276,18 @@
     <!-- TAB 3: BACKUP & PUBLISH -->
     <div id="tab-publish" class="seller-tab-content hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
       <div>
-        <h3 class="text-base font-bold text-slate-900">Backup JSON &amp; Cara Agar Perubahan Tampil ke Orang Lain</h3>
-        <p class="text-xs text-slate-600 mt-1">
-          Semua editan di Seller Centre tersimpan di browser perangkatmu (<code class="bg-slate-100 px-1 rounded">localStorage</code>). Agar pembeli di HP lain melihat perubahanmu, kamu bisa mengunduh cadangan JSON di bawah ini atau memperbarui file <code class="bg-slate-100 px-1 rounded">index.html</code> yang di-upload ke Cloudflare Pages.
+        <h3 class="text-base font-bold text-slate-900">Terbitkan Perubahan ke GitHub (Tanpa Supabase)</h3>
+        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+          1. Edit foto profil, nama toko, atau produk di tab sebelah.<br />
+          2. Klik tombol <b>Salin Kode index.html Terbaru</b> di bawah ini.<br />
+          3. Buka file <code class="bg-slate-100 px-1 rounded">index.html</code> di GitHub (klik ikon pensil <b>Edit</b>), blok semua lalu <b>Paste</b>, dan klik <b>Commit changes</b>. Selesai!
         </p>
       </div>
 
       <div class="flex flex-wrap gap-2">
+        <button id="copyUpdatedHtmlBtn" type="button" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-sm">
+          Salin Kode index.html Terbaru
+        </button>
         <button id="exportJsonBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
           Unduh Backup JSON
         </button>
@@ -435,6 +440,18 @@
         } catch (e) {
           showToast('Penyimpanan browser penuh. Gunakan URL gambar yang lebih ringan.', 'error');
         }
+      }
+
+      // Membuat salinan kode HTML lengkap yang sudah tertanam data profil & produk terbaru
+      function buildUpdatedHtmlSource() {
+        const safeProfile = JSON.stringify(state.profile).replace(/<\/script>/gi, '<\\/script>');
+        const safeProducts = JSON.stringify(state.products).replace(/<\/script>/gi, '<\\/script>');
+        let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        html = html.replace(
+          /const DEFAULT_PROFILE = [\s\S]*?const DEFAULT_PRODUCTS = [\s\S]*?\];/,
+          `const DEFAULT_PROFILE = ${safeProfile};\n\n      const DEFAULT_PRODUCTS = ${safeProducts};`
+        );
+        return html;
       }
 
       function formatRupiah(num) {
@@ -821,6 +838,23 @@
           renderProducts();
           renderSellerProductList();
           showToast('Produk baru ditambahkan!', 'success');
+        });
+
+        // Salin kode HTML lengkap dengan data terbaru untuk di-paste ke GitHub
+        document.getElementById('copyUpdatedHtmlBtn').addEventListener('click', async () => {
+          const updatedHtml = buildUpdatedHtmlSource();
+          try {
+            await navigator.clipboard.writeText(updatedHtml);
+            showToast('Kode index.html terbaru disalin! Tinggal paste ke GitHub.', 'success');
+          } catch (err) {
+            const ta = document.createElement('textarea');
+            ta.value = updatedHtml;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('Kode index.html terbaru disalin! Tinggal paste ke GitHub.', 'success');
+          }
         });
 
         // Export / Import / Reset JSON
